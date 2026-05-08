@@ -1,56 +1,80 @@
+import random
+import time
+
 def imprimir_tablero(tablero):
+    print("\n")
     for i, fila in enumerate(tablero):
         print(" " + " | ".join(fila))
         if i < 2:
             print("---+---+---")
 
 def verificar_ganador(tablero, jugador):
-    # Verificar filas y columnas
-    for i in range(3):
-        if all([tablero[i][j] == jugador for j in range(3)]) or \
-           all([tablero[j][i] == jugador for j in range(3)]):
-            return True
+    # Filas, columnas y diagonales
+    lineas = []
+    lineas.extend(tablero) # Filas
+    lineas.extend([[tablero[j][i] for j in range(3)] for i in range(3)]) # Columnas
+    lineas.append([tablero[i][i] for i in range(3)]) # Diagonal principal
+    lineas.append([tablero[i][2-i] for i in range(3)]) # Diagonal inversa
     
-    # Verificar diagonales
-    if tablero[0][0] == tablero[1][1] == tablero[2][2] == jugador or \
-       tablero[0][2] == tablero[1][1] == tablero[2][0] == jugador:
-        return True
+    return [jugador, jugador, jugador] in lineas
+
+def movimiento_ia(tablero):
+    print("\nLa máquina está pensando...")
+    time.sleep(1) # Simula pensamiento
     
-    return False
+    # 1. Intentar ganar o bloquear al jugador
+    for simbolo in ["O", "X"]:
+        for f in range(3):
+            for c in range(3):
+                if tablero[f][c] == " ":
+                    tablero[f][c] = simbolo
+                    if verificar_ganador(tablero, simbolo):
+                        if simbolo == "O": return (f, c) # Gana la máquina
+                        else: # Bloquea al humano
+                            tablero[f][c] = "O"
+                            return (f, c)
+                    tablero[f][c] = " "
+
+    # 2. Si no hay jugada crítica, elegir una vacía al azar
+    espacios_vacios = [(f, c) for f in range(3) for c in range(3) if tablero[f][c] == " "]
+    return random.choice(espacios_vacios)
 
 def juego():
     tablero = [[" " for _ in range(3)] for _ in range(3)]
-    jugador_actual = "X"
+    turno_humano = True # El humano siempre empieza con X
     movimientos = 0
-
-    print("--- BIENVENIDO AL TRES EN RAYA ---")
 
     while movimientos < 9:
         imprimir_tablero(tablero)
-        print(f"\nTurno del jugador {jugador_actual}")
         
-        try:
-            fila = int(input("Elige fila (0, 1, 2): "))
-            col = int(input("Elige columna (0, 1, 2): "))
-            
-            if tablero[fila][col] == " ":
-                tablero[fila][col] = jugador_actual
-                movimientos += 1
-                
-                if verificar_ganador(tablero, jugador_actual):
-                    imprimir_tablero(tablero)
-                    print(f"\n¡Felicidades! El jugador {jugador_actual} ha ganado.")
-                    return
-                
-                # Cambiar de turno
-                jugador_actual = "O" if jugador_actual == "X" else "X"
-            else:
-                print("\n¡Esa posición ya está ocupada! Intenta de nuevo.")
-        except (ValueError, IndexError):
-            print("\nEntrada no válida. Usa números del 0 al 2.")
+        if turno_humano:
+            try:
+                f = int(input("\nTu turno (X) - Fila (0-2): "))
+                c = int(input("Tu turno (X) - Columna (0-2): "))
+                if tablero[f][c] == " ":
+                    tablero[f][c] = "X"
+                    if verificar_ganador(tablero, "X"):
+                        imprimir_tablero(tablero)
+                        print("\n¡Has vencido a la máquina!")
+                        return
+                    turno_humano = False
+                    movimientos += 1
+                else:
+                    print("Casilla ocupada.")
+            except (ValueError, IndexError):
+                print("Entrada inválida.")
+        else:
+            f, c = movimiento_ia(tablero)
+            tablero[f][c] = "O"
+            if verificar_ganador(tablero, "O"):
+                imprimir_tablero(tablero)
+                print("\nLa máquina ha ganado. ¡Más suerte la próxima!")
+                return
+            turno_humano = True
+            movimientos += 1
 
     imprimir_tablero(tablero)
-    print("\n¡Es un empate!")
+    print("\n¡Empate!")
 
 if __name__ == "__main__":
     juego()
